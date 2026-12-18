@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """협회 사이트(레인보우스)의 타자/투수 기록을 읽어 data.json으로 저장합니다."""
-import datetime, json, os, re, sys, urllib.parse, urllib.request
+import datetime, json, os, re, sys, time, urllib.parse, urllib.request
 from bs4 import BeautifulSoup
 
 TEAM = 113
@@ -70,29 +70,28 @@ def stats(html, mp):
 
 
 SITE = "https://daedeokgu.dbsa.kr/"
+TEAM_NAME = "레인보우스"
+LIST_PAGES = [BASE + "getGameRecord.hs?teamSeq=%d" % TEAM,
+              BASE + "getGameSchedule.hs?teamSeq=%d" % TEAM,
+              SITE + "m/teamPage/scheduleRecord/getGameRecord.hs?teamSeq=%d" % TEAM,
+              SITE + "teamPage/main/getMain.hs?teamSeq=%d" % TEAM]
 
 
 def team_name(html):
     t = BeautifulSoup(html, "html.parser").find("title")
-    return t.get_text().split()[0] if t and t.get_text().split() else ""
+    w = t.get_text().split() if t else []
+    return w[0] if w else TEAM_NAME
 
 
-def latest_game(html):
-    """경기 목록에서 가장 최근 경기의 (일시, 기록 주소, 상대팀)을 돌려줍니다."""
-    best = None
-    for tr in BeautifulSoup(html, "html.parser").find_all("tr"):
-        a = tr.find("a", href=re.compile(r"getGameRecord\.hs\?.*gameScheduleSeq=\d+"))
-        m = re.search(r"\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?", tr.get_text(" "))
-        if not (a and m):
-            continue
-        opp = ""
-        for t in tr.find_all("a", href=re.compile(r"teamSeq=\d+")):
-            if re.search(r"teamSeq=(\d+)", t["href"]).group(1) != str(TEAM):
-                opp = t.get_text(strip=True)
-        g = (m.group(0), a["href"], opp)
-        if best is None or g[0] > best[0]:
-            best = g
-    return best
+def candidates(html):
+    """페이지 안의 경기기록 링크에서 (경기번호, 리그구분) 목록을 최신 번호순으로 돌려줍니다."""
+    found = {}
+    for m in re.finditer(r"getGameRecord\.hs\?([^\"'\s<>]*)", html):
+        q = urllib.parse.parse_qs(m.group(1).replace("&amp;", "&"))
+        seq = q.get("gameScheduleSeq", [""])[0]
+        if seq.isdigit():
+            found[int(seq)] = q.get("leagueCategory", ["NORMAL"])[0]
+    return sorted(found.items(), reverse=True)
 
 
 def _name(cells):
@@ -104,9 +103,10 @@ def _name(cells):
 
 
 def game_last(html, team):
-    """경기 상세 페이지에서 우리 팀 선수별 기록 문장을 만듭니다."""
-    bats, pits, score = {}, {}, None
-    for t in BeautifulSoup(html, "html.parser").find_all("table"):
+    """경기 상세 페이지에서 우리 팀 선수별 기록 문장과 날짜, 상대팀, 결과를 만듭니다."""
+    soup = BeautifulSoup(html, "html.parser")
+    bats, pits, score, opp_name = {}, {}, None, ""
+    for t in soup.find_all("table"):
         ths = [head(th) for th in t.find_all("th")]
         rows = [[c.get_text(" ", strip=True) for c in tr.find_all("td")]
                 for tr in t.find_all("tr") if tr.find("td")]
@@ -118,7 +118,7 @@ def game_last(html, team):
                 if r and team in r[0]:
                     ours = r[-4]
                 elif r:
-                    opp = r[-4]
+                    opp, opp_name = r[-4], r[0]
             if ours and opp:
                 score = (ours, opp)
         elif team in ths[0] and "타석" in ths:
@@ -147,7 +147,48 @@ def game_last(html, team):
             res = "%d:%d %s" % (a, b, "승" if a > b else "패" if a < b else "무")
         except ValueError:
             pass
-    return {"result": res, "batters": bats, "pitchers": pits}
+    d = re.search(r"(\d{1,2})\.(\d{1,2})\s*\(", soup.get_text(" "))
+    return {"result": res, "opp": opp_name, "batters": bats, "pitchers": pits,
+            "md": (int(d.group(1)), int(d.group(2))) if d else None}
+
+
+def to_date(md, now):
+    y = now.year - (1 if md > (now.month, now.day) else 0)
+    return "%04d-%02d-%02d" % (y, md[0], md[1])
+
+
+def find_last(now):
+    found, tn = [], TEAM_NAME
+    for url in LIST_PAGES:
+        name = url.split("/")[-1].split("?")[0]
+        try:
+            html = get(url)
+        except Exception as e:
+            print("[직전 경기] 목록 열기 실패:", name, e)
+            continue
+        c = candidates(html)
+        print("[직전 경기] %s: 경기 링크 %d개 (글자수 %d)" % (name, len(c), len(html)))
+        if c:
+            found, tn = c, team_name(html)
+            break
+    best = None
+    for k, (seq, lc) in enumerate(found[:6]):
+        time.sleep(1)
+        gh = get("%sschedule/getGameRecord.hs?leagueCategory=%s&gameScheduleSeq=%d" % (SITE, lc, seq))
+        r = game_last(gh, tn)
+        print("[직전 경기] 경기 %d: 팀명=%r 타자 %d명 투수 %d명 날짜=%s" % (seq, tn, len(r["batters"]), len(r["pitchers"]), r["md"]))
+        if not (r["batters"] or r["pitchers"]):
+            if k == 0:
+                print("[직전 경기] 상세 페이지 표 머리글:",
+                      [[head(th) for th in t.find_all("th")][:4] for t in BeautifulSoup(gh, "html.parser").find_all("table")])
+            continue
+        if r["md"]:
+            r["date"] = to_date(r.pop("md"), now)
+            if best is None or r["date"] > best["date"]:
+                best = r
+    if not best and found:
+        print("[직전 경기] 읽을 수 있는 경기 기록이 없습니다")
+    return best
 
 
 def detect_year(html):
@@ -179,15 +220,11 @@ def main():
             return
     last = old.get("last")
     try:
-        lh = get(BASE + "getGameRecord.hs?teamSeq=%d" % TEAM)
-        g = latest_game(lh)
-        if g:
-            r = game_last(get(urllib.parse.urljoin(SITE, g[1])), team_name(lh))
-            if r["batters"] or r["pitchers"]:
-                r.update(date=g[0][:10], opp=g[2])
-                last = r
+        got = find_last(now)
+        if got:
+            last = got
     except Exception as e:
-        print("직전 경기 기록을 읽지 못했습니다:", e)
+        print("[직전 경기] 읽지 못했습니다:", e)
     if years.get(str(year)) == new and old.get("last") == last:
         print("변경 없음")
         return
@@ -196,7 +233,7 @@ def main():
     if last:
         out["last"] = last
     json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    print("저장: %d년, 타자 %d명, 투수 %d명" % (year, len(new["batters"]), len(new["pitchers"])))
+    print("저장: %d년, 타자 %d명, 투수 %d명, 직전 경기 %s" % (year, len(new["batters"]), len(new["pitchers"]), "있음" if last else "없음"))
 
 
 if __name__ == "__main__":
