@@ -2,127 +2,126 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>야구 라인업 짜기</title>
-<meta name="claude:search" content="레인보우스 사회인야구팀 라인업 구성 도구. 타자와 투수의 시즌 성적과 직전 경기 기록을 표로 보면서 1~9번 타순, 포지션, 선발·불펜 투수를 정하고 텍스트로 복사한다. 선수 정보는 직접 입력하며 브라우저에 저장된다. 사회인야구 라인업 카드와 비슷하다.">
+<title>레인보우스 라인업</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
-:root{--bg:#e9ece4;--card:#fff;--ink:#1c2420;--mute:#66726b;--line:#d3d9cf;--green:#1f4a33;--clay:#b4532a;--chalk:#f6f8f3;--warn:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121815;--card:#1a221e;--ink:#e8ede9;--mute:#98a59d;--line:#2c3832;--green:#2f6e4b;--clay:#e0805a;--chalk:#212b26;--warn:#ef7a6b}}
-:root[data-theme="dark"]{--bg:#121815;--card:#1a221e;--ink:#e8ede9;--mute:#98a59d;--line:#2c3832;--green:#2f6e4b;--clay:#e0805a;--chalk:#212b26;--warn:#ef7a6b}
-*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Noto Sans KR",system-ui,sans-serif}
-header{background:var(--green);color:#fff;padding:14px 18px}
-header h1{margin:0;font-size:19px}header p{margin:2px 0 0;font-size:12.5px;opacity:.8}
-main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;padding:14px;max-width:1280px;margin:auto}
-@media(max-width:900px){main{grid-template-columns:1fr}}
-section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
-h2{margin:0 0 8px;font-size:15px}
-.tabs{display:flex;gap:6px;margin-bottom:8px}
+:root{--bg:#e9ece4;--card:#fff;--ink:#1c2420;--mute:#66726b;--line:#d3d9cf;--green:#1f4a33;--clay:#b4532a;--chalk:#f1f4ee;--warn:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#121815;--card:#1a221e;--ink:#e8ede9;--mute:#98a59d;--line:#2c3832;--green:#2f6e4b;--clay:#e0805a;--chalk:#212b26;--warn:#ef7a6b}}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:13px/1.35 "Noto Sans KR",system-ui,sans-serif}
+header{flex:none;display:flex;align-items:baseline;gap:12px;padding:8px 14px;background:var(--green);color:#fff}
+header h1{margin:0;font-size:16px}header span{font-size:11.5px;opacity:.8}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:10px;padding:10px}
+.left{display:grid;grid-template-rows:minmax(0,3fr) minmax(0,2fr);gap:10px;min-height:0}
+section,aside{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:0;min-width:0}
+section{display:flex;flex-direction:column}aside{overflow:auto}
+h2{margin:0 0 5px;font-size:13px}
+.wrap{flex:1;min-height:0;overflow:auto}
+table{border-collapse:collapse;white-space:nowrap;font-size:11.5px}
+th,td{padding:3px 5px;text-align:right;border-bottom:1px solid var(--line)}
+thead th{position:sticky;background:var(--card);color:var(--mute);font-weight:500;z-index:2}
+thead tr:first-child th{top:0;height:20px}thead tr:nth-child(2) th{top:20px}
+th.c{cursor:pointer;user-select:none}th.s{color:var(--clay)}
+th.g{text-align:center;color:var(--ink);background:var(--chalk);border-left:2px solid var(--line)}
+th.nmh{text-align:left;cursor:pointer}
+tbody tr:hover{background:var(--chalk)}
+td.nm{text-align:left;font-weight:700;position:sticky;left:0;background:var(--card)}
+td.nm small{font-weight:400;color:var(--mute);margin-left:3px;font-size:10.5px}
+td.tp{border-left:2px solid var(--line)}
+tr.used td{opacity:.5}
+.badge{display:inline-block;min-width:16px;text-align:center;background:var(--clay);color:#fff;border-radius:8px;font-size:10px;padding:0 4px;margin-right:3px}
 button,select,input{font:inherit;color:var(--ink)}
-button{background:var(--chalk);border:1px solid var(--line);border-radius:6px;padding:4px 9px;cursor:pointer}
-button:hover{border-color:var(--green)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--clay);outline-offset:1px}
-.tabs button.on{background:var(--green);color:#fff;border-color:var(--green)}
-.wrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;white-space:nowrap}
-th,td{padding:6px 7px;text-align:right;border-bottom:1px solid var(--line)}
-th{font-weight:500;color:var(--mute);cursor:pointer;user-select:none}th.s{color:var(--clay)}
-th:first-child,td:first-child,th:last-child,td:last-child{text-align:left}
-td.nm{font-weight:700;cursor:pointer}td.nm small{font-weight:400;color:var(--mute);margin-left:4px}
-td.last{color:var(--mute);font-size:12.5px}
-tr.used{opacity:.45}
-.badge{display:inline-block;min-width:20px;text-align:center;background:var(--clay);color:#fff;border-radius:10px;font-size:11px;padding:0 5px;margin-right:4px}
-.slot{display:grid;grid-template-columns:28px 1fr auto auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
-.slot .n{width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:13px}
-.slot .who b{font-size:14.5px}.slot .who div{color:var(--mute);font-size:12px}
-.empty{color:var(--mute);font-size:12.5px}
-select,input{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
-.mv{display:flex;gap:3px}
-.warn{color:var(--warn);font-size:12px;min-height:18px;margin:6px 0 0}
-.sum{display:flex;gap:14px;flex-wrap:wrap;background:var(--chalk);border-radius:6px;padding:7px 10px;margin:8px 0;font-size:13px}
-.pit{border:1px dashed var(--line);border-radius:6px;padding:8px;margin-bottom:8px}
-.pit h3{margin:0 0 4px;font-size:13px;color:var(--mute);font-weight:500}
-form,.frm{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:10px}
-.frm label{font-size:11.5px;color:var(--mute);display:grid;gap:2px}.frm input{width:100%}
-.acts{grid-column:1/-1;display:flex;gap:6px}
-.acts .pri{background:var(--clay);color:#fff;border-color:var(--clay)}
-textarea{width:100%;height:150px;background:var(--chalk);border:1px solid var(--line);border-radius:6px;color:var(--ink);font:13px/1.5 "Noto Sans KR",sans-serif;padding:8px;resize:vertical}
-.hint{color:var(--mute);font-size:12px;margin:8px 0 0}
+button{background:var(--chalk);border:1px solid var(--line);border-radius:5px;padding:1px 7px;cursor:pointer}
+button:hover{border-color:var(--green)}
+td.bt{text-align:left}td.bt button{margin-right:2px}
+button.pri{background:var(--clay);color:#fff;border-color:var(--clay)}
+select,input{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:2px 4px}
+.meta{display:flex;gap:6px;margin-bottom:6px}.meta input{min-width:0;flex:1}
+.slot{display:grid;grid-template-columns:22px 1fr auto auto;gap:6px;align-items:center;padding:3px 0;border-bottom:1px solid var(--line)}
+.slot .n{width:20px;height:20px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:11px}
+.who{display:flex;flex-direction:column;line-height:1.2}.who span{color:var(--mute);font-size:11px}
+.slot select{width:84px;font-size:12px}.mv{display:flex;gap:2px}.mv button{padding:0 5px}
+.empty{color:var(--mute);font-size:12px}
+.warn{color:var(--warn);font-size:11.5px;min-height:16px;margin-top:4px}
+.sum{display:flex;gap:10px;flex-wrap:wrap;background:var(--chalk);border-radius:5px;padding:4px 8px;margin:4px 0;font-size:12px}
+.pit{border:1px dashed var(--line);border-radius:6px;padding:5px 8px;margin-top:6px;font-size:12px}
+.pit h3{margin:0 0 2px;font-size:11px;color:var(--mute);font-weight:500}.pit span{color:var(--mute)}
+.chip{display:inline-block;background:var(--chalk);border:1px solid var(--line);border-radius:10px;padding:0 6px;margin:0 3px 3px 0;color:var(--ink)!important}
+.chip button{border:0;background:none;padding:0 2px;color:var(--mute)}
+.btns{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.btns label{font-size:11.5px;color:var(--mute)}
+#cm{font-size:11.5px;color:var(--mute)}
+#card{position:fixed;left:-9999px;top:0;width:420px;background:#fff;color:#1c2420;font-family:"Noto Sans KR",system-ui,sans-serif;padding-bottom:12px}
+#card .ch{background:#1f4a33;color:#fff;font-size:20px;font-weight:700;padding:14px 18px}
+#card .cd{padding:8px 18px 0;color:#555;font-size:14px}
+#card table{width:calc(100% - 36px);margin:6px 18px;font-size:15px}
+#card td{padding:7px 4px;border-bottom:1px solid #d3d9cf;text-align:left;background:#fff;color:#1c2420}
+#card .cn{width:28px;color:#1f4a33;font-weight:700}#card .cm{font-weight:700}#card .cs{color:#666;font-size:12.5px}
+#card .cp{padding:5px 18px;font-size:14.5px}
+@media(max-width:900px){html,body{height:auto}main{display:block}.left{display:block}section{margin-bottom:10px}.wrap{max-height:55vh}aside{margin-bottom:20px}}
 </style>
 </head>
 <body>
-<header><h1>레인보우스 라인업 짜기</h1><p>선수 기록을 보면서 타순과 투수진을 정하세요. 표 제목을 누르면 정렬됩니다.</p></header>
+<header><h1>레인보우스 라인업</h1><span id="upd"></span></header>
 <main>
-<section>
-  <div class="tabs"><button id="tb" onclick="setTab('b')">타자</button><button id="tp" onclick="setTab('p')">투수</button></div>
-  <div class="wrap"><table id="tbl"></table></div>
-  <p class="hint" id="upd"></p>
-  <div class="frm" id="frm"></div>
-</section>
-<section>
-  <h2>타순</h2>
-  <div id="slots"></div>
-  <div class="warn" id="warn"></div>
-  <div class="sum" id="sum"></div>
-  <h2>투수진</h2>
-  <div class="pit"><h3>선발</h3><div id="sp"></div></div>
-  <div class="pit"><h3>불펜</h3><div id="pen"></div></div>
-  <h2>공유용 텍스트</h2>
-  <textarea id="txt" readonly></textarea>
-  <div style="display:flex;gap:6px;margin-top:6px"><button onclick="copyTxt()">복사</button><button onclick="clearAll()">라인업 비우기</button><span class="hint" id="cm" style="margin:6px 0 0"></span></div>
-</section>
+<div class="left">
+ <section><h2>타자</h2><div class="wrap"><table id="tb"></table></div></section>
+ <section><h2>투수</h2><div class="wrap"><table id="tp"></table></div></section>
+</div>
+<aside>
+ <h2>라인업</h2>
+ <div class="meta"><input id="mdate" type="date" aria-label="경기 날짜" oninput="S.meta.date=this.value;save()"><input id="mopp" placeholder="상대팀" oninput="S.meta.opp=this.value;save()"></div>
+ <div id="slots"></div>
+ <div class="warn" id="warn"></div>
+ <div class="sum" id="sum"></div>
+ <div class="pit"><h3>선발</h3><div id="spb"></div></div>
+ <div class="pit"><h3>불펜</h3><div id="penb"></div></div>
+ <div class="btns"><button class="pri" onclick="shareImg()">이미지로 공유</button><button onclick="copyTxt()">텍스트 복사</button><button onclick="clearAll()">비우기</button><label><input type="checkbox" id="inc"> 기록 포함</label></div>
+ <div id="cm"></div>
+</aside>
 </main>
+<div id="card"></div>
 <script>
+const TEAM='레인보우스';
 const POS=['포수','1루수','2루수','3루수','유격수','좌익수','중견수','우익수','지명타자'];
-const COLS={
- b:[['name','이름'],['avg','타율'],['ops','OPS'],['g','경기'],['h','안타'],['hr','홈런'],['rbi','타점'],['sb','도루'],['last','직전 경기']],
- p:[['name','이름'],['era','평균자책'],['g','경기'],['w','승'],['l','패'],['sv','세이브'],['ip','이닝'],['k','삼진'],['whip','WHIP'],['last','직전 등판']]};
-const FORM={
- b:[['name','이름'],['pos','주 포지션'],['avg','타율'],['g','경기'],['h','안타'],['hr','홈런'],['rbi','타점'],['sb','도루'],['last','직전 경기']],
- p:[['name','이름'],['hand','좌/우'],['era','평균자책'],['g','경기'],['w','승'],['sv','세이브'],['last','직전 등판']]};
-const TXT=['name','pos','hand','last'];
+const BP=[['avg','타율'],['obp','출루'],['slg','장타'],['ops','OPS'],['pa','타석']];
+const BC=[['avg','타율'],['obp','출루'],['slg','장타'],['ops','OPS'],['pa','타석'],['ab','타수'],['h','안타'],['2b','2루'],['3b','3루'],['hr','홈런'],['rbi','타점'],['r','득점'],['sb','도루'],['bb','볼넷'],['hbp','사구'],['so','삼진'],['g','경기']];
+const PP=[['era','방어율'],['w','승'],['l','패'],['ip','이닝']];
+const PC=[['era','방어율'],['g','경기'],['gs','선발'],['w','승'],['l','패'],['sv','세'],['hld','홀드'],['ip','이닝'],['h','피안'],['hr','피홈'],['k','탈삼'],['bb','볼넷'],['hbp','사구'],['whip','WHIP'],['oavg','피안타율']];
+const R3=['avg','obp','slg','ops','oavg'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const f3=v=>(+v||0).toFixed(3).replace(/^0/,''),f2=v=>(+v||0).toFixed(2);
+function fm(k,v){if(v==null||v==='')return '-';if(R3.includes(k))return (+v).toFixed(3).replace(/^0/,'');if(k==='era'||k==='whip')return (+v).toFixed(2);if(k==='ip')return (+v).toFixed(1);return String(v)}
 function load(){try{return JSON.parse(localStorage.getItem('lineup-v2'))}catch(e){return null}}
-function save(){try{localStorage.setItem('lineup-v2',JSON.stringify({lineup:S.lineup,sp:S.sp,pen:S.pen}))}catch(e){}}
-let S=Object.assign({lineup:Array(9).fill(null),sp:null,pen:[],batters:[],pitchers:[]},load()||{}),tab='b',sk='avg',sd=-1,editId=null;
-const byId=(arr,id)=>arr.find(x=>x.id===id);
+function save(){try{localStorage.setItem('lineup-v2',JSON.stringify({lineup:S.lineup,sp:S.sp,pen:S.pen,meta:S.meta}))}catch(e){}}
+let S=Object.assign({lineup:Array(9).fill(null),sp:null,pen:[],meta:{date:'',opp:''}},load()||{});
+let BAT=[],PIT=[],hasC={b:0,p:0},hasP={b:0,p:0},cy=0,py=0,sb={k:'name',d:1},sq={k:'name',d:1};
+const byId=(a,id)=>a.find(x=>x.id===id);
+const gv=(p,k)=>k==='name'?p.name:p[k[0]==='p'?'prev':'cur'][k.slice(2)];
+function srt(w,k){const s=w==='b'?sb:sq;if(s.k===k)s.d=-s.d;else{s.k=k;s.d=(k==='name'||/era|whip|oavg/.test(k))?1:-1}render()}
+function sortArr(a,s){return [...a].sort((p,q)=>{const x=gv(p,s.k),y=gv(q,s.k);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*s.d})}
 
-function setTab(t){tab=t;sk=t==='b'?'avg':'era';sd=t==='b'?-1:1;editId=null;render()}
-function sortBy(k){if(sk===k)sd=-sd;else{sk=k;sd=(k==='era'||k==='whip'||k==='name')?1:-1}render()}
-function fmt(k,v){if(v==null||v==='')return '-';return k==='avg'||k==='ops'?f3(v):k==='era'||k==='whip'?f2(v):k==='ip'?(+v).toFixed(1):esc(v)}
-
-function renderTable(){
- const cols=COLS[tab],list=[...(tab==='b'?S.batters:S.pitchers)];
- list.sort((a,b)=>{const x=a[sk],y=b[sk];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*sd});
- let h='<tr>'+cols.map(c=>`<th class="${c[0]===sk?'s':''}" onclick="sortBy('${c[0]}')">${c[1]}${c[0]===sk?(sd>0?' ▲':' ▼'):''}</th>`).join('')+'<th></th></tr>';
- for(const p of list){
+function tbl(w){
+ const B=w==='b',L=B?BAT:PIT,s=B?sb:sq,gs=[];
+ if(hasP[w])gs.push(['p',py+'년',B?BP:PP]);
+ if(hasC[w])gs.push(['c',cy+'년',B?BC:PC]);
+ const ar=k=>s.k===k?(s.d>0?' ▲':' ▼'):'';
+ const h1='<tr><th class="nmh" rowspan="2" onclick="srt(\''+w+'\',\'name\')">이름'+ar('name')+'</th>'+gs.map(g=>`<th class="g" colspan="${g[2].length}">${g[1]}</th>`).join('')+'<th rowspan="2"></th></tr>';
+ const h2='<tr>'+gs.map(g=>g[2].map(c=>{const k=g[0]+'.'+c[0];return `<th class="c ${s.k===k?'s':''}" onclick="srt('${w}','${k}')">${c[1]}${ar(k)}</th>`}).join('')).join('')+'</tr>';
+ const rows=sortArr(L,s).map(p=>{
   let used='',btn='';
-  if(tab==='b'){const i=S.lineup.findIndex(e=>e&&e.id===p.id);used=i>=0?`<span class="badge">${i+1}번</span>`:'';btn=`<button onclick="addB(${p.id})">+ 타순</button>`}
-  else{const isSp=S.sp===p.id,isPen=S.pen.includes(p.id);used=isSp?'<span class="badge">선발</span>':isPen?'<span class="badge">불펜</span>':'';btn=`<button onclick="setSp(${p.id})">선발</button> <button onclick="togPen(${p.id})">불펜</button>`}
-  h+=`<tr class="${used?'used':''}">`+cols.map(c=>c[0]==='name'?`<td class="nm">${used}${esc(p.name)}<small>${esc(tab==='b'?p.pos:p.hand)}</small></td>`:`<td class="${c[0]==='last'?'last':''}">${fmt(c[0],p[c[0]])}</td>`).join('')+`<td>${btn}</td></tr>`;
- }
- $('tbl').innerHTML=h;
-}
-function renderForm(){$('frm').innerHTML=''}
-function edit(id){editId=id;renderForm();if(id)$('frm').scrollIntoView({block:'nearest'})}
-function saveP(){
- const o={};for(const [k] of FORM[tab]){const v=$('f_'+k).value.trim();o[k]=TXT.includes(k)?v:(v===''?null:(parseFloat(v)||0))}
- if(!o.name){$('f_name').focus();return}
- const arr=tab==='b'?S.batters:S.pitchers;
- if(editId)Object.assign(byId(arr,editId),o);else arr.push({id:S.next++,...o});
- editId=null;save();render();
-}
-function delP(){
- S.batters=S.batters.filter(p=>p.id!==editId);S.pitchers=S.pitchers.filter(p=>p.id!==editId);
- S.lineup=S.lineup.map(e=>e&&e.id===editId?null:e);if(S.sp===editId)S.sp=null;S.pen=S.pen.filter(i=>i!==editId);
- editId=null;save();render();
+  if(B){const i=S.lineup.findIndex(e=>e&&e.id===p.id);if(i>=0)used=`<span class="badge">${i+1}</span>`;btn=`<button onclick="addB(${p.id})">+</button>`}
+  else{if(S.sp===p.id)used='<span class="badge">선</span>';else if(S.pen.includes(p.id))used='<span class="badge">불</span>';btn=`<button onclick="setSp(${p.id})">선</button><button onclick="togPen(${p.id})">불</button>`}
+  return `<tr class="${used?'used':''}"><td class="nm">${used}${esc(p.name)}<small>${esc(B?p.pos:p.hand)}</small></td>`+gs.map(g=>g[2].map((c,i)=>`<td class="${g[0]==='p'&&i===0?'tp':''}">${fm(c[0],p[g[0]==='p'?'prev':'cur'][c[0]])}</td>`).join('')).join('')+`<td class="bt">${btn}</td></tr>`}).join('');
+ $(B?'tb':'tp').innerHTML='<thead>'+h1+h2+'</thead><tbody>'+rows+'</tbody>';
 }
 function addB(id){
  const i=S.lineup.findIndex(e=>e&&e.id===id);
- if(i>=0){S.lineup[i]=null}else{const j=S.lineup.findIndex(e=>!e);if(j<0){$('warn').textContent='타순이 가득 찼습니다. 한 자리를 비워주세요.';return}
-  const p=byId(S.batters,id);S.lineup[j]={id,pos:POS.includes(p.pos)?p.pos:'지명타자'}}
+ if(i>=0)S.lineup[i]=null;
+ else{const j=S.lineup.findIndex(e=>!e);if(j<0){$('warn').textContent='타순이 가득 찼습니다. 한 자리를 비워주세요.';return}
+  const p=byId(BAT,id);S.lineup[j]={id,pos:POS.includes(p.pos)?p.pos:'지명타자'}}
  save();render();
 }
 function setPos(i,v){S.lineup[i].pos=v;save();render()}
@@ -132,47 +131,81 @@ function setSp(id){S.sp=S.sp===id?null:id;S.pen=S.pen.filter(i=>i!==id);save();r
 function togPen(id){if(S.sp===id)S.sp=null;S.pen=S.pen.includes(id)?S.pen.filter(i=>i!==id):[...S.pen,id];save();render()}
 function clearAll(){S.lineup=Array(9).fill(null);S.sp=null;S.pen=[];save();render()}
 
-function pitLine(p){return `<b>${esc(p.name)}</b> ${p.hand?'('+esc(p.hand)+') ':''}<span class="empty">ERA ${fmt('era',p.era)} · ${p.g??'-'}경기 · ${p.w??'-'}승 · ${p.sv??'-'}세이브</span><div class="empty">직전: ${esc(p.last)}</div>`}
-function renderLineup(){
- $('slots').innerHTML=S.lineup.map((e,i)=>{
-  const p=e&&byId(S.batters,e.id);
-  const who=p?`<div class="who"><b>${esc(p.name)}</b><div>타율 ${fmt('avg',p.avg)} · ${p.g??'-'}경기 · ${p.hr??'-'}홈런 · ${p.rbi??'-'}타점 · ${p.sb??'-'}도루</div><div>직전: ${esc(p.last)}</div></div>`:'<div class="empty">비어 있음 · 왼쪽에서 + 타순을 누르세요</div>';
-  const sel=p?`<select onchange="setPos(${i},this.value)" aria-label="포지션">${POS.map(x=>`<option ${x===e.pos?'selected':''}>${x}</option>`).join('')}</select>`:'<span></span>';
-  const bt=p?`<div class="mv"><button onclick="mv(${i},-1)" aria-label="위로">▲</button><button onclick="mv(${i},1)" aria-label="아래로">▼</button><button onclick="rm(${i})" aria-label="빼기">✕</button></div>`:`<div class="mv"><button onclick="mv(${i},-1)">▲</button><button onclick="mv(${i},1)">▼</button></div>`;
-  return `<div class="slot"><span class="n">${i+1}</span>${who}${sel}${bt}</div>`}).join('');
- const L=S.lineup.filter(Boolean).map(e=>({e,p:byId(S.batters,e.id)})).filter(x=>x.p);
+function cur(p,B){const o=hasC[B?'b':'p']&&p.cur.g>0?p.cur:p.prev;return o||{}}
+function stat(p){const o=cur(p,1);return o.avg!=null?`${fm('avg',o.avg)} · OPS ${fm('ops',o.ops)}`:'기록 없음'}
+function pitTxt(p){const o=cur(p,0);return o.era!=null?`방어율 ${fm('era',o.era)} · ${o.w??0}승 ${o.l??0}패 · ${fm('ip',o.ip)}이닝`:'기록 없음'}
+function renderLU(){
+ $('slots').innerHTML=S.lineup.map((e,i)=>{const p=e&&byId(BAT,e.id);
+  const mvb=`<button onclick="mv(${i},-1)">▲</button><button onclick="mv(${i},1)">▼</button>`;
+  if(!p)return `<div class="slot"><span class="n">${i+1}</span><span class="empty">비어 있음</span><span></span><div class="mv">${mvb}</div></div>`;
+  return `<div class="slot"><span class="n">${i+1}</span><div class="who"><b>${esc(p.name)}</b><span>${stat(p)}</span></div><select onchange="setPos(${i},this.value)" aria-label="포지션">${POS.map(x=>`<option ${x===e.pos?'selected':''}>${x}</option>`).join('')}</select><div class="mv">${mvb}<button onclick="rm(${i})">✕</button></div></div>`}).join('');
+ const L=S.lineup.filter(Boolean).map(e=>({e,p:byId(BAT,e.id)})).filter(x=>x.p);
  const cnt={};L.forEach(x=>cnt[x.e.pos]=(cnt[x.e.pos]||0)+1);
  const dup=Object.keys(cnt).filter(k=>cnt[k]>1&&k!=='지명타자');
  const miss=L.length===9?POS.filter(k=>!cnt[k]&&k!=='지명타자'):[];
  $('warn').textContent=dup.length?`포지션이 겹칩니다: ${dup.join(', ')}`:miss.length?`비어 있는 수비 포지션: ${miss.join(', ')}`:'';
- const n=L.length,A=L.filter(x=>x.p.avg!=null),avg=A.length?A.reduce((s,x)=>s+x.p.avg,0)/A.length:0;
- $('sum').innerHTML=`<span>${n}/9명</span><span>평균 타율 ${f3(avg)}</span><span>홈런 ${L.reduce((s,x)=>s+x.p.hr,0)}</span><span>타점 ${L.reduce((s,x)=>s+x.p.rbi,0)}</span><span>도루 ${L.reduce((s,x)=>s+x.p.sb,0)}</span>`;
- const sp=S.sp&&byId(S.pitchers,S.sp);
- $('sp').innerHTML=sp?pitLine(sp):'<span class="empty">투수 탭에서 선발을 누르세요</span>';
- const pens=S.pen.map(i=>byId(S.pitchers,i)).filter(Boolean);
- $('pen').innerHTML=pens.length?pens.map(p=>`<div style="margin-bottom:6px">${pitLine(p)}</div>`).join(''):'<span class="empty">투수 탭에서 불펜을 누르세요</span>';
- const t=['[타순]'].concat(S.lineup.map((e,i)=>{const p=e&&byId(S.batters,e.id);return p?`${i+1}. ${p.name} (${e.pos})`:`${i+1}. -`}));
- t.push('','[선발] '+(sp?sp.name:'-'),'[불펜] '+(pens.length?pens.map(p=>p.name).join(', '):'-'));
- $('txt').value=t.join('\n');
+ const av=k=>{const a=L.map(x=>cur(x.p,1)[k]).filter(v=>v!=null);return a.length?fm(k,a.reduce((s,v)=>s+v,0)/a.length):'-'};
+ $('sum').innerHTML=`<span>${L.length}/9명</span><span>평균 타율 ${av('avg')}</span><span>평균 OPS ${av('ops')}</span>`;
+ const sp=S.sp&&byId(PIT,S.sp);
+ $('spb').innerHTML=sp?`<b>${esc(sp.name)}</b> <span>${pitTxt(sp)}</span> <button onclick="setSp(${sp.id})">✕</button>`:'<span class="empty">투수 표에서 "선"을 누르세요</span>';
+ const pens=S.pen.map(i=>byId(PIT,i)).filter(Boolean);
+ $('penb').innerHTML=pens.length?pens.map(p=>`<span class="chip">${esc(p.name)} <button onclick="togPen(${p.id})">✕</button></span>`).join(''):'<span class="empty">투수 표에서 "불"을 누르세요</span>';
 }
-function copyTxt(){const t=$('txt');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}$('cm').textContent=ok?'복사했습니다':'선택된 글자를 직접 복사하세요';setTimeout(()=>$('cm').textContent='',2000)}
-function render(){$('tb').className=tab==='b'?'on':'';$('tp').className=tab==='p'?'on':'';renderTable();renderForm();renderLineup()}
+const msg=t=>{$('cm').textContent=t;setTimeout(()=>$('cm').textContent='',2500)};
+function head(){const m=S.meta;return [m.date,m.opp?'vs '+m.opp:''].filter(Boolean).join('  ')}
+function lineupText(){
+ const t=[],h=head();if(h)t.push(h);t.push('[타순]');
+ S.lineup.forEach((e,i)=>{const p=e&&byId(BAT,e.id);t.push(p?`${i+1}. ${p.name} (${e.pos})`:`${i+1}. -`)});
+ const sp=S.sp&&byId(PIT,S.sp),pens=S.pen.map(i=>byId(PIT,i)).filter(Boolean);
+ t.push('','[선발] '+(sp?sp.name:'-'),'[불펜] '+(pens.length?pens.map(p=>p.name).join(', '):'-'));return t.join('\n');
+}
+async function copyTxt(){
+ const t=lineupText();let ok=false;
+ try{await navigator.clipboard.writeText(t);ok=true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{ok=document.execCommand('copy')}catch(e2){}a.remove()}
+ msg(ok?'복사했습니다':'복사하지 못했습니다');
+}
+function buildCard(){
+ const inc=$('inc').checked,h=head();
+ const rows=S.lineup.map((e,i)=>{const p=e&&byId(BAT,e.id);return `<tr><td class="cn">${i+1}</td><td class="cm">${p?esc(p.name):'-'}</td><td>${p?esc(e.pos):''}</td>${inc?`<td class="cs">${p?stat(p):''}</td>`:''}</tr>`}).join('');
+ const sp=S.sp&&byId(PIT,S.sp),pens=S.pen.map(i=>byId(PIT,i)).filter(Boolean);
+ $('card').innerHTML=`<div class="ch">${TEAM} 라인업</div>${h?`<div class="cd">${esc(h)}</div>`:''}<table>${rows}</table><div class="cp"><b>선발</b>  ${sp?esc(sp.name)+(inc?' · '+pitTxt(sp):''):'-'}</div><div class="cp"><b>불펜</b>  ${pens.length?pens.map(p=>esc(p.name)).join(', '):'-'}</div>`;
+}
+async function shareImg(){
+ if(typeof html2canvas==='undefined'){msg('이미지 기능을 불러오지 못했습니다. 새로고침해 보세요');return}
+ buildCard();msg('이미지를 만드는 중…');
+ try{
+  const c=await html2canvas($('card'),{scale:2,backgroundColor:'#ffffff'});
+  c.toBlob(async b=>{
+   const f=new File([b],'lineup.png',{type:'image/png'});
+   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:TEAM+' 라인업'});msg('');return}catch(e){if(e.name==='AbortError'){msg('');return}}}
+   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='lineup.png';a.click();msg('lineup.png로 저장했습니다');
+  });
+ }catch(e){msg('이미지를 만들지 못했습니다')}
+}
+function render(){tbl('b');tbl('p');renderLU()}
 async function boot(){
- let R=[],D={batters:{},pitchers:{}};
+ let R=[],D={};
  try{R=(await (await fetch('positions.json',{cache:'no-cache'})).json()).players}catch(e){}
- try{D=await (await fetch('data.json',{cache:'no-cache'})).json()}catch(e){$('upd').textContent='기록 파일을 불러오지 못했습니다.'}
- D.batters=D.batters||{};D.pitchers=D.pitchers||{};const L=D.last||{};
+ try{D=await (await fetch('data.json',{cache:'no-cache'})).json()}catch(e){}
+ const Y=new Date().getFullYear();cy=Y;py=Y-1;
+ const yrs=D.years||(D.batters?{[Y]:D}:{}),E={batters:{},pitchers:{}},C=yrs[cy]||E,P=yrs[py]||E;
+ const any=o=>Object.values(o||{}).some(x=>x&&x.g>0);
+ hasC={b:any(C.batters),p:any(C.pitchers)};hasP={b:any(P.batters),p:any(P.pitchers)};
  const H=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.codePointAt(0))>>>0;return h};
- const mk=(n,x)=>Object.assign({id:H(n),name:n,pos:'',hand:'',last:'-'},x);
  const info={};R.forEach(r=>info[r.name]=r);
- const names=[...new Set([...R.map(r=>r.name),...Object.keys(D.batters),...Object.keys(D.pitchers)])];
- S.batters=names.map(n=>mk(n,Object.assign({pos:(info[n]||{}).pos||''},D.batters[n]||{},{last:(L[n]&&L[n].b)||'-'})));
- const pn=[...new Set([...Object.keys(D.pitchers),...R.filter(r=>r.pos==='투수').map(r=>r.name)])];
- S.pitchers=pn.map(n=>mk(n,Object.assign({hand:(info[n]||{}).hand||''},D.pitchers[n]||{},{last:(L[n]&&L[n].p)||'-'})));
- S.lineup=S.lineup.map(e=>e&&byId(S.batters,e.id)?e:null);
- if(S.sp&&!byId(S.pitchers,S.sp))S.sp=null;
- S.pen=S.pen.filter(i=>byId(S.pitchers,i));
- $('upd').textContent=D.updated?'기록 갱신: '+D.updated+' (협회 사이트 기준, 자동 갱신)':'기록 파일이 아직 비어 있습니다. GitHub Actions를 한 번 실행해 주세요.';
+ const g=(o,n)=>((o||{})[n])||{};
+ const bn=R.length?R.map(r=>r.name):[...new Set([...Object.keys(C.batters||{}),...Object.keys(P.batters||{})])];
+ BAT=bn.map(n=>({id:H(n),name:n,pos:(info[n]||{}).pos||'',prev:g(P.batters,n),cur:g(C.batters,n)}));
+ const rs=new Set(R.map(r=>r.name)),ok=n=>!R.length||rs.has(n);
+ const pn=[...new Set([...Object.keys(C.pitchers||{}),...Object.keys(P.pitchers||{})].filter(ok).concat(R.filter(r=>r.pos==='투수').map(r=>r.name)))];
+ PIT=pn.map(n=>({id:H(n),name:n,hand:(info[n]||{}).hand||'',prev:g(P.pitchers,n),cur:g(C.pitchers,n)}));
+ sb={k:hasC.b?'c.avg':hasP.b?'p.avg':'name',d:hasC.b||hasP.b?-1:1};
+ sq={k:hasC.p?'c.era':hasP.p?'p.era':'name',d:1};
+ S.lineup=S.lineup.map(e=>e&&byId(BAT,e.id)?e:null);
+ if(S.sp&&!byId(PIT,S.sp))S.sp=null;S.pen=S.pen.filter(i=>byId(PIT,i));
+ S.meta=S.meta||{date:'',opp:''};$('mdate').value=S.meta.date;$('mopp').value=S.meta.opp;
+ const yl=[hasP.b||hasP.p?py+'년':'',hasC.b||hasC.p?cy+'년':''].filter(Boolean).join('·');
+ $('upd').textContent=yl?`표시 기록 ${yl} · 갱신 ${D.updated||'-'}`:'기록 파일이 아직 비어 있습니다. GitHub Actions를 한 번 실행해 주세요.';
  render();
 }
 boot();

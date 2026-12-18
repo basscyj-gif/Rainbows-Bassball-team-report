@@ -9,9 +9,9 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")
 
 BAT = {"타율": "avg", "경기": "g", "타석": "pa", "타수": "ab", "안타": "h", "홈런": "hr",
        "타점": "rbi", "득점": "r", "도루": "sb", "볼넷": "bb", "사구": "hbp", "삼진": "so",
-       "OPS": "ops", "출루율": "obp", "장타율": "slg"}
+       "2루타": "2b", "3루타": "3b", "OPS": "ops", "출루율": "obp", "장타율": "slg"}
 PIT = {"평균자책점": "era", "경기": "g", "승리": "w", "패배": "l", "세이브": "sv", "이닝": "ip",
-       "피안타": "h", "피홈런": "hr", "볼넷": "bb", "삼진": "k", "실점": "r", "자책점": "er",
+       "피안타": "h", "피홈런": "hr", "볼넷": "bb", "사구": "hbp", "삼진": "k", "실점": "r", "자책점": "er",
        "이닝당출루율": "whip", "피안타율": "oavg", "홀드": "hld", "선발": "gs"}
 
 
@@ -69,25 +69,40 @@ def stats(html, mp):
     return out
 
 
+def detect_year(html):
+    soup = BeautifulSoup(html, "html.parser")
+    for o in soup.find_all("option", selected=True):
+        m = re.fullmatch(r"\s*(20\d\d)\s*(년)?\s*", o.get_text())
+        if m:
+            return int(m.group(1))
+    text = soup.get_text(" ")
+    m = re.search(r"\*\s*(20\d\d)", text) or re.search(r"(20\d\d)년\s+20\d\d", text)
+    return int(m.group(1)) if m else None
+
+
 def main():
-    new = {"batters": stats(get(BASE + "getBatterRecord.hs?teamSeq=%d" % TEAM), BAT),
-           "pitchers": stats(get(BASE + "getPitcherRecord.hs?teamSeq=%d" % TEAM), PIT)}
-    old = {}
-    if os.path.exists(OUT):
-        old = json.load(open(OUT, encoding="utf-8"))
-    for k in ("batters", "pitchers"):
-        if old.get(k) == new[k]:
-            continue
-        break
-    else:
+    hb = get(BASE + "getBatterRecord.hs?teamSeq=%d" % TEAM)
+    hp = get(BASE + "getPitcherRecord.hs?teamSeq=%d" % TEAM)
+    new = {"batters": stats(hb, BAT), "pitchers": stats(hp, PIT)}
+    kst = datetime.timezone(datetime.timedelta(hours=9))
+    now = datetime.datetime.now(kst)
+    old = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
+    years = old.get("years", {})
+    year = detect_year(hb)
+    if year is None:
+        year = now.year
+        print("연도를 찾지 못해 올해(%d)로 가정합니다" % year)
+        prev = years.get(str(year - 1))
+        if prev and prev.get("batters") == new["batters"]:
+            print("전년 기록 그대로라 건너뜁니다")
+            return
+    if years.get(str(year)) == new:
         print("변경 없음")
         return
-    if "last" in old:
-        new["last"] = old["last"]
-    kst = datetime.timezone(datetime.timedelta(hours=9))
-    new["updated"] = datetime.datetime.now(kst).strftime("%Y-%m-%d %H:%M")
-    json.dump(new, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    print("저장:", len(new["batters"]), "타자,", len(new["pitchers"]), "투수")
+    years[str(year)] = new
+    json.dump({"updated": now.strftime("%Y-%m-%d %H:%M"), "years": years},
+              open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print("저장: %d년, 타자 %d명, 투수 %d명" % (year, len(new["batters"]), len(new["pitchers"])))
 
 
 if __name__ == "__main__":
