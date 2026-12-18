@@ -87,7 +87,7 @@ select,input{background:var(--card);border:1px solid var(--line);border-radius:5
 <div id="card"></div>
 <script>
 const TEAM='레인보우스';
-const POS=['포수','1루수','2루수','3루수','유격수','좌익수','중견수','우익수','지명타자'];
+const POS=['포수','1루수','2루수','3루수','유격수','좌익수','중견수','우익수','투수','지명타자'];
 const BP=[['avg','타율'],['obp','출루'],['slg','장타'],['ops','OPS'],['pa','타석']];
 const BC=[['avg','타율'],['obp','출루'],['slg','장타'],['ops','OPS'],['pa','타석'],['ab','타수'],['h','안타'],['2b','2루'],['3b','3루'],['hr','홈런'],['rbi','타점'],['r','득점'],['sb','도루'],['bb','볼넷'],['hbp','사구'],['so','삼진'],['g','경기']];
 const PP=[['era','방어율'],['w','승'],['l','패'],['ip','이닝']];
@@ -144,7 +144,7 @@ function renderLU(){
  const L=S.lineup.filter(Boolean).map(e=>({e,p:byId(BAT,e.id)})).filter(x=>x.p);
  const cnt={};L.forEach(x=>cnt[x.e.pos]=(cnt[x.e.pos]||0)+1);
  const dup=Object.keys(cnt).filter(k=>cnt[k]>1&&k!=='지명타자');
- const miss=L.length===9?POS.filter(k=>!cnt[k]&&k!=='지명타자'):[];
+ const miss=L.length===9?POS.filter(k=>!cnt[k]&&k!=='지명타자'&&k!=='투수'):[];
  $('warn').textContent=dup.length?`포지션이 겹칩니다: ${dup.join(', ')}`:miss.length?`비어 있는 수비 포지션: ${miss.join(', ')}`:'';
  const av=k=>{const a=L.map(x=>cur(x.p,1)[k]).filter(v=>v!=null);return a.length?fm(k,a.reduce((s,v)=>s+v,0)/a.length):'-'};
  $('sum').innerHTML=`<span>${L.length}/9명</span><span>평균 타율 ${av('avg')}</span><span>평균 출루율 ${av('obp')}</span>`;
