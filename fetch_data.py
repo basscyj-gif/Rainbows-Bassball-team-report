@@ -111,27 +111,39 @@ def _name(cells):
     return None, None
 
 
+def _rows(t):
+    return [[c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"])] for tr in t.find_all("tr")]
+
+
+def _find(rows, key):
+    for k, r in enumerate(rows):
+        if key in r:
+            return k
+    return None
+
+
 def game_last(html, team):
     """경기 상세 페이지에서 우리 팀 선수별 기록 문장과 날짜, 상대팀, 결과를 만듭니다."""
     soup = BeautifulSoup(html, "html.parser")
     bats, pits, score, opp_name = {}, {}, None, ""
     for t in soup.find_all("table"):
-        ths = [head(th) for th in t.find_all("th")]
-        rows = [[c.get_text(" ", strip=True) for c in tr.find_all("td")]
-                for tr in t.find_all("tr") if tr.find("td")]
-        if not ths:
-            continue
-        if "R" in ths and "1회" in ths:
+        rows = _rows(t)
+        k = _find(rows, "1회")
+        if k is not None and "R" in rows[k]:
             ours = opp = None
-            for r in rows:
-                if r and team in r[0]:
+            for r in rows[k + 1:]:
+                if len(r) < 5:
+                    continue
+                if team in r[0]:
                     ours = r[-4]
-                elif r:
+                else:
                     opp, opp_name = r[-4], r[0]
             if ours and opp:
                 score = (ours, opp)
-        elif team in ths[0] and "타석" in ths:
-            for r in rows:
+            continue
+        k = _find(rows, "타석")
+        if k is not None and team in rows[k][0]:
+            for r in rows[k + 1:]:
                 i, n = _name(r)
                 if n is None or n in bats or len(r) < i + 8:
                     continue
@@ -141,8 +153,10 @@ def game_last(html, team):
                     if v not in ("", "0"):
                         txt += " %s%s" % (v, lb)
                 bats[n] = txt
-        elif team in ths[0] and "등판" in ths:
-            for r in rows:
+            continue
+        k = _find(rows, "등판")
+        if k is not None and team in rows[k][0]:
+            for r in rows[k + 1:]:
                 i, n = _name(r)
                 c = r[i + 1:] if n else []
                 if n is None or len(c) < 12 or n in pits:
@@ -152,8 +166,8 @@ def game_last(html, team):
     res = ""
     if score:
         try:
-            a, b = int(score[0]), int(score[1])
-            res = "%d:%d %s" % (a, b, "승" if a > b else "패" if a < b else "무")
+            a_, b_ = int(score[0]), int(score[1])
+            res = "%d:%d %s" % (a_, b_, "승" if a_ > b_ else "패" if a_ < b_ else "무")
         except ValueError:
             pass
     d = re.search(r"(\d{1,2})\.(\d{1,2})\s*\(", soup.get_text(" "))
@@ -189,7 +203,7 @@ def find_last(now):
         if not (r["batters"] or r["pitchers"]):
             if k == 0:
                 log("[직전 경기] 상세 페이지 표 머리글:",
-                      [[head(th) for th in t.find_all("th")][:4] for t in BeautifulSoup(gh, "html.parser").find_all("table")])
+                      [(_rows(t) or [[]])[0][:4] for t in BeautifulSoup(gh, "html.parser").find_all("table")])
             continue
         if r["md"]:
             r["date"] = to_date(r.pop("md"), now)
@@ -212,7 +226,7 @@ def detect_year(html):
 
 
 def main():
-    log("[버전] v4")
+    log("[버전] v5")
     hb = get(BASE + "getBatterRecord.hs?teamSeq=%d" % TEAM)
     hp = get(BASE + "getPitcherRecord.hs?teamSeq=%d" % TEAM)
     new = {"batters": stats(hb, BAT), "pitchers": stats(hp, PIT)}
