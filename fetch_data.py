@@ -69,6 +69,15 @@ def stats(html, mp):
     return out
 
 
+LOG = []
+
+
+def log(*a):
+    m = " ".join(str(x) for x in a)
+    print(m)
+    LOG.append(m)
+
+
 SITE = "https://daedeokgu.dbsa.kr/"
 TEAM_NAME = "레인보우스"
 LIST_PAGES = [BASE + "getGameRecord.hs?teamSeq=%d" % TEAM,
@@ -164,10 +173,10 @@ def find_last(now):
         try:
             html = get(url)
         except Exception as e:
-            print("[직전 경기] 목록 열기 실패:", name, e)
+            log("[직전 경기] 목록 열기 실패:", name, e)
             continue
         c = candidates(html)
-        print("[직전 경기] %s: 경기 링크 %d개 (글자수 %d)" % (name, len(c), len(html)))
+        log("[직전 경기] %s: 경기 링크 %d개 (글자수 %d)" % (name, len(c), len(html)))
         if c:
             found, tn = c, team_name(html)
             break
@@ -176,10 +185,10 @@ def find_last(now):
         time.sleep(1)
         gh = get("%sschedule/getGameRecord.hs?leagueCategory=%s&gameScheduleSeq=%d" % (SITE, lc, seq))
         r = game_last(gh, tn)
-        print("[직전 경기] 경기 %d: 팀명=%r 타자 %d명 투수 %d명 날짜=%s" % (seq, tn, len(r["batters"]), len(r["pitchers"]), r["md"]))
+        log("[직전 경기] 경기 %d: 팀명=%r 타자 %d명 투수 %d명 날짜=%s" % (seq, tn, len(r["batters"]), len(r["pitchers"]), r["md"]))
         if not (r["batters"] or r["pitchers"]):
             if k == 0:
-                print("[직전 경기] 상세 페이지 표 머리글:",
+                log("[직전 경기] 상세 페이지 표 머리글:",
                       [[head(th) for th in t.find_all("th")][:4] for t in BeautifulSoup(gh, "html.parser").find_all("table")])
             continue
         if r["md"]:
@@ -187,7 +196,7 @@ def find_last(now):
             if best is None or r["date"] > best["date"]:
                 best = r
     if not best and found:
-        print("[직전 경기] 읽을 수 있는 경기 기록이 없습니다")
+        log("[직전 경기] 읽을 수 있는 경기 기록이 없습니다")
     return best
 
 
@@ -203,6 +212,7 @@ def detect_year(html):
 
 
 def main():
+    log("[버전] v4")
     hb = get(BASE + "getBatterRecord.hs?teamSeq=%d" % TEAM)
     hp = get(BASE + "getPitcherRecord.hs?teamSeq=%d" % TEAM)
     new = {"batters": stats(hb, BAT), "pitchers": stats(hp, PIT)}
@@ -213,10 +223,10 @@ def main():
     year = detect_year(hb)
     if year is None:
         year = now.year
-        print("연도를 찾지 못해 올해(%d)로 가정합니다" % year)
+        log("연도를 찾지 못해 올해(%d)로 가정합니다" % year)
         prev = years.get(str(year - 1))
         if prev and prev.get("batters") == new["batters"]:
-            print("전년 기록 그대로라 건너뜁니다")
+            log("전년 기록 그대로라 건너뜁니다")
             return
     last = old.get("last")
     try:
@@ -224,16 +234,16 @@ def main():
         if got:
             last = got
     except Exception as e:
-        print("[직전 경기] 읽지 못했습니다:", e)
-    if years.get(str(year)) == new and old.get("last") == last:
+        log("[직전 경기] 읽지 못했습니다:", e)
+    if years.get(str(year)) == new and old.get("last") == last and old.get("debug") == LOG:
         print("변경 없음")
         return
     years[str(year)] = new
-    out = {"updated": now.strftime("%Y-%m-%d %H:%M"), "years": years}
+    out = {"updated": now.strftime("%Y-%m-%d %H:%M"), "years": years, "debug": LOG}
     if last:
         out["last"] = last
     json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    print("저장: %d년, 타자 %d명, 투수 %d명, 직전 경기 %s" % (year, len(new["batters"]), len(new["pitchers"]), "있음" if last else "없음"))
+    log("저장: %d년, 타자 %d명, 투수 %d명, 직전 경기 %s" % (year, len(new["batters"]), len(new["pitchers"]), "있음" if last else "없음"))
 
 
 if __name__ == "__main__":
