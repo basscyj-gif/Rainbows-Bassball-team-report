@@ -1,4 +1,3 @@
-yaml
 name: 기록 갱신
 on:
   schedule:
