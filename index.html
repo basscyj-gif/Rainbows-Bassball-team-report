@@ -31,6 +31,8 @@ td.nm{text-align:left;font-weight:700;position:sticky;left:0;background:var(--ca
 td.nm small{font-weight:400;color:var(--mute);margin-left:3px;font-size:10.5px}
 td.tp{border-left:2px solid var(--line)}
 tr.used td{opacity:.5}
+td.lg{text-align:left;font-size:11px;color:var(--mute);min-width:120px}
+th.lgh{text-align:left;font-size:11px;line-height:1.15}
 .badge{display:inline-block;min-width:16px;text-align:center;background:var(--clay);color:#fff;border-radius:8px;font-size:10px;padding:0 4px;margin-right:3px}
 button,select,input{font:inherit;color:var(--ink)}
 button{background:var(--chalk);border:1px solid var(--line);border-radius:5px;padding:1px 7px;cursor:pointer}
@@ -97,7 +99,7 @@ function fm(k,v){if(v==null||v==='')return '-';if(R3.includes(k))return (+v).toF
 function load(){try{return JSON.parse(localStorage.getItem('lineup-v2'))}catch(e){return null}}
 function save(){try{localStorage.setItem('lineup-v2',JSON.stringify({lineup:S.lineup,sp:S.sp,pen:S.pen,meta:S.meta}))}catch(e){}}
 let S=Object.assign({lineup:Array(9).fill(null),sp:null,pen:[],meta:{date:'',opp:''}},load()||{});
-let BAT=[],PIT=[],hasC={b:0,p:0},hasP={b:0,p:0},cy=0,py=0,sb={k:'name',d:1},sq={k:'name',d:1};
+let LG=null,lgTitle='',lgShort='',BAT=[],PIT=[],hasC={b:0,p:0},hasP={b:0,p:0},cy=0,py=0,sb={k:'name',d:1},sq={k:'name',d:1};
 const byId=(a,id)=>a.find(x=>x.id===id);
 const gv=(p,k)=>k==='name'?p.name:p[k[0]==='p'?'prev':'cur'][k.slice(2)];
 function srt(w,k){const s=w==='b'?sb:sq;if(s.k===k)s.d=-s.d;else{s.k=k;s.d=(k==='name'||/era|whip|oavg/.test(k))?1:-1}render()}
@@ -108,13 +110,13 @@ function tbl(w){
  if(hasP[w])gs.push(['p',py+'년',B?BP:PP]);
  if(hasC[w])gs.push(['c',cy+'년',B?BC:PC]);
  const ar=k=>s.k===k?(s.d>0?' ▲':' ▼'):'';
- const h1='<tr><th class="nmh" rowspan="2" onclick="srt(\''+w+'\',\'name\')">이름'+ar('name')+'</th>'+gs.map(g=>`<th class="g" colspan="${g[2].length}">${g[1]}</th>`).join('')+'<th rowspan="2"></th></tr>';
+ const h1='<tr><th class="nmh" rowspan="2" onclick="srt(\''+w+'\',\'name\')">이름'+ar('name')+'</th><th class="lgh" rowspan="2" title="'+esc(lgTitle)+'">직전 경기'+(lgShort?'<br>'+esc(lgShort):'')+'</th>'+gs.map(g=>`<th class="g" colspan="${g[2].length}">${g[1]}</th>`).join('')+'<th rowspan="2"></th></tr>';
  const h2='<tr>'+gs.map(g=>g[2].map(c=>{const k=g[0]+'.'+c[0];return `<th class="c ${s.k===k?'s':''}" onclick="srt('${w}','${k}')">${c[1]}${ar(k)}</th>`}).join('')).join('')+'</tr>';
  const rows=sortArr(L,s).map(p=>{
   let used='',btn='';
   if(B){const i=S.lineup.findIndex(e=>e&&e.id===p.id);if(i>=0)used=`<span class="badge">${i+1}</span>`;btn=`<button onclick="addB(${p.id})">+</button>`}
   else{if(S.sp===p.id)used='<span class="badge">선</span>';else if(S.pen.includes(p.id))used='<span class="badge">불</span>';btn=`<button onclick="setSp(${p.id})">선</button><button onclick="togPen(${p.id})">불</button>`}
-  return `<tr class="${used?'used':''}"><td class="nm">${used}${esc(p.name)}<small>${esc(B?p.pos:p.hand)}</small></td>`+gs.map(g=>g[2].map((c,i)=>`<td class="${g[0]==='p'&&i===0?'tp':''}">${fm(c[0],p[g[0]==='p'?'prev':'cur'][c[0]])}</td>`).join('')).join('')+`<td class="bt">${btn}</td></tr>`}).join('');
+  return `<tr class="${used?'used':''}"><td class="nm">${used}${esc(p.name)}<small>${esc(B?p.pos:p.hand)}</small></td><td class="lg">${esc(p.last)}</td>`+gs.map(g=>g[2].map((c,i)=>`<td class="${g[0]==='p'&&i===0?'tp':''}">${fm(c[0],p[g[0]==='p'?'prev':'cur'][c[0]])}</td>`).join('')).join('')+`<td class="bt">${btn}</td></tr>`}).join('');
  $(B?'tb':'tp').innerHTML='<thead>'+h1+h2+'</thead><tbody>'+rows+'</tbody>';
 }
 function addB(id){
@@ -132,7 +134,7 @@ function togPen(id){if(S.sp===id)S.sp=null;S.pen=S.pen.includes(id)?S.pen.filter
 function clearAll(){S.lineup=Array(9).fill(null);S.sp=null;S.pen=[];save();render()}
 
 function cur(p,B){const o=hasC[B?'b':'p']&&p.cur.g>0?p.cur:p.prev;return o||{}}
-function stat(p){const o=cur(p,1);return o.avg!=null?`${fm('avg',o.avg)} · OPS ${fm('ops',o.ops)}`:'기록 없음'}
+function stat(p){const o=cur(p,1);return o.avg!=null?`타율 ${fm('avg',o.avg)} · 출루 ${fm('obp',o.obp)}`:'기록 없음'}
 function pitTxt(p){const o=cur(p,0);return o.era!=null?`방어율 ${fm('era',o.era)} · ${o.w??0}승 ${o.l??0}패 · ${fm('ip',o.ip)}이닝`:'기록 없음'}
 function renderLU(){
  $('slots').innerHTML=S.lineup.map((e,i)=>{const p=e&&byId(BAT,e.id);
@@ -145,7 +147,7 @@ function renderLU(){
  const miss=L.length===9?POS.filter(k=>!cnt[k]&&k!=='지명타자'):[];
  $('warn').textContent=dup.length?`포지션이 겹칩니다: ${dup.join(', ')}`:miss.length?`비어 있는 수비 포지션: ${miss.join(', ')}`:'';
  const av=k=>{const a=L.map(x=>cur(x.p,1)[k]).filter(v=>v!=null);return a.length?fm(k,a.reduce((s,v)=>s+v,0)/a.length):'-'};
- $('sum').innerHTML=`<span>${L.length}/9명</span><span>평균 타율 ${av('avg')}</span><span>평균 OPS ${av('ops')}</span>`;
+ $('sum').innerHTML=`<span>${L.length}/9명</span><span>평균 타율 ${av('avg')}</span><span>평균 출루율 ${av('obp')}</span>`;
  const sp=S.sp&&byId(PIT,S.sp);
  $('spb').innerHTML=sp?`<b>${esc(sp.name)}</b> <span>${pitTxt(sp)}</span> <button onclick="setSp(${sp.id})">✕</button>`:'<span class="empty">투수 표에서 "선"을 누르세요</span>';
  const pens=S.pen.map(i=>byId(PIT,i)).filter(Boolean);
@@ -192,13 +194,16 @@ async function boot(){
  const any=o=>Object.values(o||{}).some(x=>x&&x.g>0);
  hasC={b:any(C.batters),p:any(C.pitchers)};hasP={b:any(P.batters),p:any(P.pitchers)};
  const H=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.codePointAt(0))>>>0;return h};
+ LG=D.last||null;
+ lgTitle=LG?`${LG.date} vs ${LG.opp||''} ${LG.result||''}`.trim():'';
+ lgShort=LG?`${String(LG.date).slice(5).replace('-','/')} ${LG.result||''}`.trim():'';
  const info={};R.forEach(r=>info[r.name]=r);
  const g=(o,n)=>((o||{})[n])||{};
  const bn=R.length?R.map(r=>r.name):[...new Set([...Object.keys(C.batters||{}),...Object.keys(P.batters||{})])];
- BAT=bn.map(n=>({id:H(n),name:n,pos:(info[n]||{}).pos||'',prev:g(P.batters,n),cur:g(C.batters,n)}));
+ BAT=bn.map(n=>({id:H(n),name:n,pos:(info[n]||{}).pos||'',prev:g(P.batters,n),cur:g(C.batters,n),last:LG?(LG.batters||{})[n]||'결장':'-'}));
  const rs=new Set(R.map(r=>r.name)),ok=n=>!R.length||rs.has(n);
  const pn=[...new Set([...Object.keys(C.pitchers||{}),...Object.keys(P.pitchers||{})].filter(ok).concat(R.filter(r=>r.pos==='투수').map(r=>r.name)))];
- PIT=pn.map(n=>({id:H(n),name:n,hand:(info[n]||{}).hand||'',prev:g(P.pitchers,n),cur:g(C.pitchers,n)}));
+ PIT=pn.map(n=>({id:H(n),name:n,hand:(info[n]||{}).hand||'',prev:g(P.pitchers,n),cur:g(C.pitchers,n),last:LG?(LG.pitchers||{})[n]||'-':'-'}));
  sb={k:hasC.b?'c.avg':hasP.b?'p.avg':'name',d:hasC.b||hasP.b?-1:1};
  sq={k:hasC.p?'c.era':hasP.p?'p.era':'name',d:1};
  S.lineup=S.lineup.map(e=>e&&byId(BAT,e.id)?e:null);

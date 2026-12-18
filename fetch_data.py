@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """협회 사이트(레인보우스)의 타자/투수 기록을 읽어 data.json으로 저장합니다."""
-import datetime, json, os, re, sys, urllib.request
+import datetime, json, os, re, sys, urllib.parse, urllib.request
 from bs4 import BeautifulSoup
 
 TEAM = 113
@@ -69,6 +69,87 @@ def stats(html, mp):
     return out
 
 
+SITE = "https://daedeokgu.dbsa.kr/"
+
+
+def team_name(html):
+    t = BeautifulSoup(html, "html.parser").find("title")
+    return t.get_text().split()[0] if t and t.get_text().split() else ""
+
+
+def latest_game(html):
+    """경기 목록에서 가장 최근 경기의 (일시, 기록 주소, 상대팀)을 돌려줍니다."""
+    best = None
+    for tr in BeautifulSoup(html, "html.parser").find_all("tr"):
+        a = tr.find("a", href=re.compile(r"getGameRecord\.hs\?.*gameScheduleSeq=\d+"))
+        m = re.search(r"\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?", tr.get_text(" "))
+        if not (a and m):
+            continue
+        opp = ""
+        for t in tr.find_all("a", href=re.compile(r"teamSeq=\d+")):
+            if re.search(r"teamSeq=(\d+)", t["href"]).group(1) != str(TEAM):
+                opp = t.get_text(strip=True)
+        g = (m.group(0), a["href"], opp)
+        if best is None or g[0] > best[0]:
+            best = g
+    return best
+
+
+def _name(cells):
+    for i, c in enumerate(cells):
+        m = re.fullmatch(r"(.+?)\s*\(\d+\)", c)
+        if m:
+            return i, m.group(1).strip()
+    return None, None
+
+
+def game_last(html, team):
+    """경기 상세 페이지에서 우리 팀 선수별 기록 문장을 만듭니다."""
+    bats, pits, score = {}, {}, None
+    for t in BeautifulSoup(html, "html.parser").find_all("table"):
+        ths = [head(th) for th in t.find_all("th")]
+        rows = [[c.get_text(" ", strip=True) for c in tr.find_all("td")]
+                for tr in t.find_all("tr") if tr.find("td")]
+        if not ths:
+            continue
+        if "R" in ths and "1회" in ths:
+            ours = opp = None
+            for r in rows:
+                if r and team in r[0]:
+                    ours = r[-4]
+                elif r:
+                    opp = r[-4]
+            if ours and opp:
+                score = (ours, opp)
+        elif team in ths[0] and "타석" in ths:
+            for r in rows:
+                i, n = _name(r)
+                if n is None or n in bats or len(r) < i + 8:
+                    continue
+                pa, ab, h, rbi, run, sb = r[-7:-1]
+                txt = "%s타석 %s타수 %s안타" % (pa, ab, h)
+                for v, lb in ((rbi, "타점"), (run, "득점"), (sb, "도루")):
+                    if v not in ("", "0"):
+                        txt += " %s%s" % (v, lb)
+                bats[n] = txt
+        elif team in ths[0] and "등판" in ths:
+            for r in rows:
+                i, n = _name(r)
+                c = r[i + 1:] if n else []
+                if n is None or len(c) < 12 or n in pits:
+                    continue
+                txt = "%s %s이닝 %s피안타 %s사사구 %s삼진 %s실점(%s자책)" % (c[0], c[2], c[6], c[8], c[9], c[10], c[11])
+                pits[n] = txt + (" · " + c[1] if c[1] else "")
+    res = ""
+    if score:
+        try:
+            a, b = int(score[0]), int(score[1])
+            res = "%d:%d %s" % (a, b, "승" if a > b else "패" if a < b else "무")
+        except ValueError:
+            pass
+    return {"result": res, "batters": bats, "pitchers": pits}
+
+
 def detect_year(html):
     soup = BeautifulSoup(html, "html.parser")
     for o in soup.find_all("option", selected=True):
@@ -96,12 +177,25 @@ def main():
         if prev and prev.get("batters") == new["batters"]:
             print("전년 기록 그대로라 건너뜁니다")
             return
-    if years.get(str(year)) == new:
+    last = old.get("last")
+    try:
+        lh = get(BASE + "getGameRecord.hs?teamSeq=%d" % TEAM)
+        g = latest_game(lh)
+        if g:
+            r = game_last(get(urllib.parse.urljoin(SITE, g[1])), team_name(lh))
+            if r["batters"] or r["pitchers"]:
+                r.update(date=g[0][:10], opp=g[2])
+                last = r
+    except Exception as e:
+        print("직전 경기 기록을 읽지 못했습니다:", e)
+    if years.get(str(year)) == new and old.get("last") == last:
         print("변경 없음")
         return
     years[str(year)] = new
-    json.dump({"updated": now.strftime("%Y-%m-%d %H:%M"), "years": years},
-              open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    out = {"updated": now.strftime("%Y-%m-%d %H:%M"), "years": years}
+    if last:
+        out["last"] = last
+    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("저장: %d년, 타자 %d명, 투수 %d명" % (year, len(new["batters"]), len(new["pitchers"])))
 
 
